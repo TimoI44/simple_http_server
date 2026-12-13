@@ -2,8 +2,13 @@
 #include <stdlib.h>
 #include <netinet/in.h> // struct sockaddr_in, sockaddr_in6
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <string.h>
 #include <unistd.h>
+#include <fcntl.h>
+
+#define BUFFER_SIZE 1024
+#define PORT 8080
 
 // String view allows for advanced String operations
 typedef struct
@@ -13,8 +18,33 @@ typedef struct
 } String_View;
 
 // Function declarations
-int handle_connection(int sock_fd, int buffer_size, struct sockaddr_in *address, socklen_t *addrlen);
+int handle_connection(int sock_fd, struct sockaddr_in *address, socklen_t *addrlen);
 int handle_request(String_View buffer_sv);
+int create_http_response(char *, size_t *, char *, char *);
+
+const char *get_mime_type(const char *file_ext)
+{
+    if (strcasecmp(file_ext, "html") == 0 || strcasecmp(file_ext, "htm") == 0)
+    {
+        return "text/html";
+    }
+    else if (strcasecmp(file_ext, "txt") == 0)
+    {
+        return "text/plain";
+    }
+    else if (strcasecmp(file_ext, "jpg") == 0 || strcasecmp(file_ext, "jpeg") == 0)
+    {
+        return "image/jpeg";
+    }
+    else if (strcasecmp(file_ext, "png") == 0)
+    {
+        return "image/png";
+    }
+    else
+    {
+        return "application/octet-stream";
+    }
+}
 
 // convert c string to String_View
 String_View sv(const char *c_string)
@@ -84,11 +114,13 @@ String_View sv_chop_by_delim(String_View *sv, char delim)
     return result_part;
 }
 
-int handle_connection(int sock_fd, int buffer_size, struct sockaddr_in *address, socklen_t *addrlen)
+int handle_connection(int sock_fd, struct sockaddr_in *address, socklen_t *addrlen)
 {
     int connection_socket;
     // buffer to store recieved data in
-    char *buffer = (char *)malloc(buffer_size);
+    char *buffer = (char *)malloc(BUFFER_SIZE);
+    char *response_buffer = (char *)malloc(BUFFER_SIZE * sizeof(char));
+    size_t response_len;
     // String_View will be needed to analyze the request
     String_View buffer_sv;
 
@@ -100,13 +132,67 @@ int handle_connection(int sock_fd, int buffer_size, struct sockaddr_in *address,
     };
 
     // Recieving a new message
-    recv(connection_socket, buffer, buffer_size, 0);
+    if ((recv(connection_socket, buffer, BUFFER_SIZE, 0)) < 0)
+    {
+        perror("Recieving failed");
+        exit(EXIT_FAILURE);
+    };
 
-    buffer_sv = sv(buffer);
-    handle_request(buffer_sv);
+    // buffer_sv = sv(buffer);
+    // handle_request(buffer_sv);
+
+    create_http_response(response_buffer, &response_len, "./index.html", "html");
+    send(connection_socket, response_buffer, response_len, 0);
 
     free(buffer);
     close(connection_socket);
+    return 0;
+}
+
+int create_http_response(char *response_buffer, size_t *response_len, char *file_name, char *file_ext)
+{
+
+    const char *mime_type = get_mime_type(file_ext);
+
+    int file_fd = open(file_name, O_RDONLY);
+    // If the file is not found
+    if (file_fd == -1)
+    {
+        snprintf(response_buffer, BUFFER_SIZE,
+                 "HTTP/1.1 404 Not Found\r\n"
+                 "Content-Type: text/plain\r\n"
+                 "\r\n"
+                 "404 Not Found");
+        *response_len = strlen(response_buffer);
+        return -1;
+    }
+
+    // get the file size
+    struct stat file_stat;
+    fstat(file_fd, &file_stat);
+    off_t file_size = file_stat.st_size;
+
+    char *header = (char *)malloc(BUFFER_SIZE * sizeof(char));
+    snprintf(header, BUFFER_SIZE,
+             "HTTP/1.1 200 OK\r\n"
+             "Content-Type: %s\r\n"
+             "\r\n",
+             mime_type);
+
+    // copy the header to the response
+    *response_len = 0;
+    memcpy(response_buffer, header, strlen(header));
+    *response_len += strlen(header);
+
+    // copy file to response
+    ssize_t bytes_read;
+    while ((bytes_read = read(file_fd, response_buffer + *response_len, BUFFER_SIZE - *response_len)) > 0)
+    {
+        *response_len += bytes_read;
+    }
+
+    free(header);
+    close(file_fd);
     return 0;
 }
 
@@ -131,7 +217,6 @@ int handle_request(String_View buffer_sv)
 
 int main()
 {
-    const int BUFFER_SIZE = 1024;
     // socket descriptors
     int sock_fd;
     int opt = 1;
@@ -147,7 +232,7 @@ int main()
     // Configuring the address struct
     memset(&address, 0, sizeof(address));        // Set every byte to 0 to prevent possible wrong behaviour
     address.sin_family = AF_INET;                // Default socket options
-    address.sin_port = htons(8080);              // Port
+    address.sin_port = htons(PORT);              // Port
     address.sin_addr.s_addr = htonl(INADDR_ANY); // Accepted addresses INADDR_ANY => every address
 
     // Create the socket
@@ -175,7 +260,7 @@ int main()
         exit(EXIT_FAILURE);
     }
 
-    handle_connection(sock_fd, BUFFER_SIZE, &address, &addrlen);
+    handle_connection(sock_fd, &address, &addrlen);
     // Sending a message over the established connection
     // send(new_socket, message, strlen(message), 0);
 

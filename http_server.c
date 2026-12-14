@@ -1,3 +1,4 @@
+//@author Timo Ihbe
 #include <stdio.h>
 #include <stdlib.h>
 #include <netinet/in.h> // struct sockaddr_in, sockaddr_in6
@@ -17,10 +18,19 @@ typedef struct
     size_t count;
 } String_View;
 
+// Stores important information about the request send to the server
+typedef struct
+{
+    char *http_method;
+    char *file_path;
+    char *http_version;
+} Http_Request;
+
 // Function declarations
 int handle_connection(int sock_fd, struct sockaddr_in *address, socklen_t *addrlen);
-int handle_request(String_View buffer_sv);
-int create_http_response(char *, size_t *, char *, char *);
+Http_Request handle_request(char *buffer);
+int create_http_response(char *response_buffer, char *file_name, char *file_ext);
+char *get_relative_file_address(char *http_request_address);
 
 const char *get_mime_type(const char *file_ext)
 {
@@ -62,6 +72,7 @@ void sv_chop_right(String_View *sv, size_t amount)
         amount = sv->count;
     sv->count -= amount;
 }
+
 // chop of amount on the left
 void sv_chop_left(String_View *sv, size_t amount)
 {
@@ -82,6 +93,20 @@ int sv_equal_to_cstring(String_View sv, char *c_string)
         }
     }
     return 1;
+}
+
+// Converts a String View back to a c-string
+char *sv_to_cstring(String_View sv)
+{
+    if (sv.count == 0)
+        return "";
+
+    char *c_string = (char *)malloc(sv.count);
+    for (int i = 0; i < sv.count; i++)
+    {
+        c_string[i] = *(sv.data + i);
+    }
+    return c_string;
 }
 
 // chop the string by a delimeter
@@ -116,13 +141,12 @@ String_View sv_chop_by_delim(String_View *sv, char delim)
 
 int handle_connection(int sock_fd, struct sockaddr_in *address, socklen_t *addrlen)
 {
+    // the connection socket of the current connection
     int connection_socket;
     // buffer to store recieved data in
-    char *buffer = (char *)malloc(BUFFER_SIZE);
+    char *buffer = (char *)malloc(BUFFER_SIZE * sizeof(char));
     char *response_buffer = (char *)malloc(BUFFER_SIZE * sizeof(char));
-    size_t response_len;
-    // String_View will be needed to analyze the request
-    String_View buffer_sv;
+    Http_Request request;
 
     // Accepting incoming connections and saving them in the new_socket variable
     if ((connection_socket = accept(sock_fd, address, addrlen)) < 0)
@@ -138,23 +162,33 @@ int handle_connection(int sock_fd, struct sockaddr_in *address, socklen_t *addrl
         exit(EXIT_FAILURE);
     };
 
-    // buffer_sv = sv(buffer);
-    // handle_request(buffer_sv);
+    request = handle_request(buffer);
 
-    create_http_response(response_buffer, &response_len, "./index.html", "html");
-    send(connection_socket, response_buffer, response_len, 0);
+    char *relative_address = get_relative_file_address(request.file_path);
 
+    // writes a http response into the response buffer
+    create_http_response(response_buffer, relative_address, "html");
+    // Sending a message over the established connection
+    send(connection_socket, response_buffer, strlen(response_buffer), 0);
+
+    free(relative_address);
+    free(request.file_path);
+    free(request.http_method);
+    free(request.http_version);
     free(buffer);
     close(connection_socket);
     return 0;
 }
 
-int create_http_response(char *response_buffer, size_t *response_len, char *file_name, char *file_ext)
+// writes the correct http response into the response buffer
+int create_http_response(char *response_buffer, char *file_name, char *file_ext)
 {
 
+    size_t response_len = 0;
     const char *mime_type = get_mime_type(file_ext);
 
     int file_fd = open(file_name, O_RDONLY);
+
     // If the file is not found
     if (file_fd == -1)
     {
@@ -163,7 +197,6 @@ int create_http_response(char *response_buffer, size_t *response_len, char *file
                  "Content-Type: text/plain\r\n"
                  "\r\n"
                  "404 Not Found");
-        *response_len = strlen(response_buffer);
         return -1;
     }
 
@@ -180,15 +213,14 @@ int create_http_response(char *response_buffer, size_t *response_len, char *file
              mime_type);
 
     // copy the header to the response
-    *response_len = 0;
     memcpy(response_buffer, header, strlen(header));
-    *response_len += strlen(header);
+    response_len += strlen(header);
 
     // copy file to response
     ssize_t bytes_read;
-    while ((bytes_read = read(file_fd, response_buffer + *response_len, BUFFER_SIZE - *response_len)) > 0)
+    while ((bytes_read = read(file_fd, response_buffer + response_len, BUFFER_SIZE - response_len)) > 0)
     {
-        *response_len += bytes_read;
+        response_len += bytes_read;
     }
 
     free(header);
@@ -196,23 +228,46 @@ int create_http_response(char *response_buffer, size_t *response_len, char *file
     return 0;
 }
 
-int handle_request(String_View buffer_sv)
+// Creates a Http_Request Struct with the data from the http header
+Http_Request handle_request(char *buffer)
 {
+    // String View is used to perform String operations needed
+    String_View buffer_sv = sv(buffer);
     // getting first line, wich contains most important informations
     String_View first_line = sv_chop_by_delim(&buffer_sv, '\n');
+    // stores the result
+    Http_Request request;
+
+    // if the first line is empty an empty request struct will be returned
     if (first_line.count == 0)
     {
-        printf("400 Bad request");
+        // 400 Bad request
+        return request;
     }
+
+    // Splitting the first line into the three parts
     String_View http_method = sv_chop_by_delim(&first_line, ' ');
-    printf("%.*s\n", http_method.count, http_method.data);
-    if (!sv_equal_to_cstring(http_method, "GET"))
-    {
-        printf("400 Bad request");
-    }
-    else
-        printf("200 OK");
-    return 0;
+    String_View file_path = sv_chop_by_delim(&first_line, ' ');
+    String_View http_version = first_line;
+
+    // if one element is missing
+    if (http_method.count == 0 || file_path.count == 0 || http_version.count == 0)
+        return request;
+
+    // converting the string views into c strings and storing them in the request struct
+    request.http_method = sv_to_cstring(http_method);
+    request.file_path = sv_to_cstring(file_path);
+    request.http_version = sv_to_cstring(http_version);
+
+    return request;
+}
+
+// returns a String that contains the correct relative address of the requested file
+char *get_relative_file_address(char *http_request_address)
+{
+    char *res = (char *)malloc(BUFFER_SIZE * sizeof(char));
+    snprintf(res, BUFFER_SIZE * sizeof(char), ".%s", http_request_address);
+    return res;
 }
 
 int main()
@@ -222,10 +277,6 @@ int main()
     int opt = 1;
     // stores information like port and addresses to allow connections from
     struct sockaddr_in address;
-
-    String_View buffer_sv;
-
-    char *message = "Hello man";
     // size of address struct, used in the accept() function
     socklen_t addrlen = sizeof(address);
 
@@ -261,8 +312,6 @@ int main()
     }
 
     handle_connection(sock_fd, &address, &addrlen);
-    // Sending a message over the established connection
-    // send(new_socket, message, strlen(message), 0);
 
     close(sock_fd);
     return 0;

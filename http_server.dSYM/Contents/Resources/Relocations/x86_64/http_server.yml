@@ -1,0 +1,49 @@
+---
+triple:          'x86_64-apple-darwin'
+binary-path:     http_server
+relocations:
+  - { offsetInCU: 0x26, offset: 0x26, size: 0x8, addend: 0x0, symName: _get_mime_type, symObjAddr: 0x0, symBinAddr: 0x1000032C0, symSize: 0x100 }
+  - { offsetInCU: 0x3B, offset: 0x3B, size: 0x8, addend: 0x0, symName: _.str, symObjAddr: 0x4300, symBinAddr: 0x1000076C0, symSize: 0x0 }
+  - { offsetInCU: 0x66, offset: 0x66, size: 0x8, addend: 0x0, symName: _.str.1, symObjAddr: 0x4320, symBinAddr: 0x1000076E0, symSize: 0x0 }
+  - { offsetInCU: 0x83, offset: 0x83, size: 0x8, addend: 0x0, symName: _.str.2, symObjAddr: 0x4340, symBinAddr: 0x100007700, symSize: 0x0 }
+  - { offsetInCU: 0xA0, offset: 0xA0, size: 0x8, addend: 0x0, symName: _.str.3, symObjAddr: 0x4360, symBinAddr: 0x100007720, symSize: 0x0 }
+  - { offsetInCU: 0xB1, offset: 0xB1, size: 0x8, addend: 0x0, symName: _.str.4, symObjAddr: 0x4380, symBinAddr: 0x100007740, symSize: 0x0 }
+  - { offsetInCU: 0xCE, offset: 0xCE, size: 0x8, addend: 0x0, symName: _.str.5, symObjAddr: 0x43A0, symBinAddr: 0x100007760, symSize: 0x0 }
+  - { offsetInCU: 0xDF, offset: 0xDF, size: 0x8, addend: 0x0, symName: _.str.6, symObjAddr: 0x43C0, symBinAddr: 0x100007780, symSize: 0x0 }
+  - { offsetInCU: 0xF0, offset: 0xF0, size: 0x8, addend: 0x0, symName: _.str.7, symObjAddr: 0x43E0, symBinAddr: 0x1000077A0, symSize: 0x0 }
+  - { offsetInCU: 0x101, offset: 0x101, size: 0x8, addend: 0x0, symName: _.str.8, symObjAddr: 0x4400, symBinAddr: 0x1000077C0, symSize: 0x0 }
+  - { offsetInCU: 0x112, offset: 0x112, size: 0x8, addend: 0x0, symName: _.str.9, symObjAddr: 0x4420, symBinAddr: 0x1000077E0, symSize: 0x0 }
+  - { offsetInCU: 0x123, offset: 0x123, size: 0x8, addend: 0x0, symName: _.str.10, symObjAddr: 0x4440, symBinAddr: 0x100007800, symSize: 0x0 }
+  - { offsetInCU: 0x140, offset: 0x140, size: 0x8, addend: 0x0, symName: _.str.11, symObjAddr: 0x4AA0, symBinAddr: 0x100007E40, symSize: 0x0 }
+  - { offsetInCU: 0x15D, offset: 0x15D, size: 0x8, addend: 0x0, symName: _.str.12, symObjAddr: 0x4480, symBinAddr: 0x100007840, symSize: 0x0 }
+  - { offsetInCU: 0x17A, offset: 0x17A, size: 0x8, addend: 0x0, symName: _.str.13, symObjAddr: 0x44C0, symBinAddr: 0x100007880, symSize: 0x0 }
+  - { offsetInCU: 0x197, offset: 0x197, size: 0x8, addend: 0x0, symName: _.str.14, symObjAddr: 0x4500, symBinAddr: 0x1000078C0, symSize: 0x0 }
+  - { offsetInCU: 0x1B4, offset: 0x1B4, size: 0x8, addend: 0x0, symName: _.str.15, symObjAddr: 0x4580, symBinAddr: 0x100007940, symSize: 0x0 }
+  - { offsetInCU: 0x1C5, offset: 0x1C5, size: 0x8, addend: 0x0, symName: _.str.16, symObjAddr: 0x4AC0, symBinAddr: 0x100007E60, symSize: 0x0 }
+  - { offsetInCU: 0x1E3, offset: 0x1E3, size: 0x8, addend: 0x0, symName: _.str.17, symObjAddr: 0x45C0, symBinAddr: 0x100007980, symSize: 0x0 }
+  - { offsetInCU: 0x1F5, offset: 0x1F5, size: 0x8, addend: 0x0, symName: _.str.18, symObjAddr: 0x45E0, symBinAddr: 0x1000079A0, symSize: 0x0 }
+  - { offsetInCU: 0x213, offset: 0x213, size: 0x8, addend: 0x0, symName: _.str.19, symObjAddr: 0x4600, symBinAddr: 0x1000079C0, symSize: 0x0 }
+  - { offsetInCU: 0x231, offset: 0x231, size: 0x8, addend: 0x0, symName: _.str.20, symObjAddr: 0x4620, symBinAddr: 0x1000079E0, symSize: 0x0 }
+  - { offsetInCU: 0x24F, offset: 0x24F, size: 0x8, addend: 0x0, symName: _.str.21, symObjAddr: 0x4640, symBinAddr: 0x100007A00, symSize: 0x0 }
+  - { offsetInCU: 0x26D, offset: 0x26D, size: 0x8, addend: 0x0, symName: _.str.22, symObjAddr: 0x4660, symBinAddr: 0x100007A20, symSize: 0x0 }
+  - { offsetInCU: 0x28B, offset: 0x28B, size: 0x8, addend: 0x0, symName: _.str.23, symObjAddr: 0x4680, symBinAddr: 0x100007A40, symSize: 0x0 }
+  - { offsetInCU: 0x29D, offset: 0x29D, size: 0x8, addend: 0x0, symName: _.str.24, symObjAddr: 0x46A0, symBinAddr: 0x100007A60, symSize: 0x0 }
+  - { offsetInCU: 0x2AF, offset: 0x2AF, size: 0x8, addend: 0x0, symName: _.str.25, symObjAddr: 0x46C0, symBinAddr: 0x100007A80, symSize: 0x0 }
+  - { offsetInCU: 0x2CD, offset: 0x2CD, size: 0x8, addend: 0x0, symName: _.str.26, symObjAddr: 0x46E0, symBinAddr: 0x100007AA0, symSize: 0x0 }
+  - { offsetInCU: 0x2EB, offset: 0x2EB, size: 0x8, addend: 0x0, symName: _.str.27, symObjAddr: 0x4720, symBinAddr: 0x100007AE0, symSize: 0x0 }
+  - { offsetInCU: 0x2FD, offset: 0x2FD, size: 0x8, addend: 0x0, symName: _.str.28, symObjAddr: 0x4740, symBinAddr: 0x100007B00, symSize: 0x0 }
+  - { offsetInCU: 0x34C, offset: 0x34C, size: 0x8, addend: 0x0, symName: _get_mime_type, symObjAddr: 0x0, symBinAddr: 0x1000032C0, symSize: 0x100 }
+  - { offsetInCU: 0x374, offset: 0x374, size: 0x8, addend: 0x0, symName: _sv, symObjAddr: 0x100, symBinAddr: 0x1000033C0, symSize: 0x200 }
+  - { offsetInCU: 0x39D, offset: 0x39D, size: 0x8, addend: 0x0, symName: _sv_chop_right, symObjAddr: 0x300, symBinAddr: 0x1000035C0, symSize: 0x220 }
+  - { offsetInCU: 0x3CF, offset: 0x3CF, size: 0x8, addend: 0x0, symName: _sv_chop_left, symObjAddr: 0x520, symBinAddr: 0x1000037E0, symSize: 0x350 }
+  - { offsetInCU: 0x401, offset: 0x401, size: 0x8, addend: 0x0, symName: _sv_equal_to_cstring, symObjAddr: 0x870, symBinAddr: 0x100003B30, symSize: 0x4F0 }
+  - { offsetInCU: 0x459, offset: 0x459, size: 0x8, addend: 0x0, symName: _destroy_sv, symObjAddr: 0xD60, symBinAddr: 0x100004020, symSize: 0x210 }
+  - { offsetInCU: 0x481, offset: 0x481, size: 0x8, addend: 0x0, symName: _sv_to_cstring, symObjAddr: 0xF70, symBinAddr: 0x100004230, symSize: 0x6E0 }
+  - { offsetInCU: 0x4D9, offset: 0x4D9, size: 0x8, addend: 0x0, symName: _sv_chop_by_delim, symObjAddr: 0x1650, symBinAddr: 0x100004910, symSize: 0x730 }
+  - { offsetInCU: 0x552, offset: 0x552, size: 0x8, addend: 0x0, symName: _handle_connection, symObjAddr: 0x1D80, symBinAddr: 0x100005040, symSize: 0x520 }
+  - { offsetInCU: 0x5F6, offset: 0x5F6, size: 0x8, addend: 0x0, symName: _handle_request, symObjAddr: 0x22A0, symBinAddr: 0x100005560, symSize: 0x8E0 }
+  - { offsetInCU: 0x65A, offset: 0x65A, size: 0x8, addend: 0x0, symName: _get_relative_file_address, symObjAddr: 0x2B80, symBinAddr: 0x100005E40, symSize: 0x720 }
+  - { offsetInCU: 0x6BB, offset: 0x6BB, size: 0x8, addend: 0x0, symName: _create_http_response, symObjAddr: 0x32A0, symBinAddr: 0x100006560, symSize: 0x530 }
+  - { offsetInCU: 0x76A, offset: 0x76A, size: 0x8, addend: 0x0, symName: _generate_bad_request, symObjAddr: 0x37D0, symBinAddr: 0x100006A90, symSize: 0x450 }
+  - { offsetInCU: 0x795, offset: 0x795, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x3C20, symBinAddr: 0x100006EE0, symSize: 0x650 }
+...

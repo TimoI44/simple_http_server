@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 
+// Size used for buffers in bytes
 #define BUFFER_SIZE 1024
 // Amount of characters that should be allocated for the file path
 #define MAX_FILE_PATH_LENGTH 256

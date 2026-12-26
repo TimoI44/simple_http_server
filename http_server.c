@@ -14,6 +14,10 @@
 #define MAX_FILE_PATH_LENGTH 256
 #define PORT 8080
 
+// Addresses of error files
+#define ERRORPATH_400 "./error/400.html"
+#define ERRORPATH_404 "./error/404.html"
+
 // String view allows for advanced String operations
 typedef struct
 {
@@ -204,13 +208,26 @@ int handle_connection(int sock_fd, struct sockaddr_in *address, socklen_t *addrl
 }
 
 // writes the correct http response into the response buffer
-// TODO change http status code for errors
 // TODO find better solution for error page addresses
 void create_http_response(char *response_buffer, char *file_name, char *file_ext)
 {
 
     size_t response_len = 0;
     const char *mime_type = get_mime_type(file_ext);
+    int http_response_code;
+    char *http_response_status;
+
+    // Add supported error codes here
+    if (sv_equal_to_cstring(sv(file_name), ERRORPATH_400))
+    {
+        http_response_code = 400;
+        http_response_status = "BAD REQUEST";
+    }
+    else
+    {
+        http_response_code = 200;
+        http_response_status = "OK";
+    }
 
     int file_fd = open(file_name, O_RDONLY);
     char *header = (char *)malloc(BUFFER_SIZE * sizeof(char));
@@ -219,21 +236,26 @@ void create_http_response(char *response_buffer, char *file_name, char *file_ext
     if (file_fd == -1)
     {
         snprintf(header, BUFFER_SIZE * sizeof(char),
-                 "HTTP/1.1 404 Not Found\r\n"
-                 "Content-Type: text/plain\r\n"
+                 "HTTP/1.1 404 NOT FOUND\r\n"
+                 "Content-Type: text/html\r\n"
                  "\r\n"
-                 "404 Not Found");
+                 "\0");
         // Return the 404 page
-        file_fd = open("./error/404.html", O_RDONLY);
+        file_fd = open(ERRORPATH_404, O_RDONLY);
+        if (file_fd == -1)
+        {
+            perror("404 page does not exist");
+            exit(EXIT_FAILURE);
+        }
     }
     else
     {
         snprintf(header, BUFFER_SIZE * sizeof(char),
-                 "HTTP/1.1 200 OK\r\n"
+                 "HTTP/1.1 %i %s\r\n"
                  "Content-Type: %s\r\n"
                  "\r\n"
                  "\0",
-                 mime_type);
+                 http_response_code, http_response_status, mime_type);
     }
 
     // get the file size
@@ -265,7 +287,9 @@ Http_Request generate_bad_request()
     bad_request.http_method = sv("GET");
 
     // Change address here if needed
-    bad_request.file_path = sv("/error/400.html");
+    String_View error_sv = sv(ERRORPATH_400);
+    sv_chop_left(&error_sv, 1);
+    bad_request.file_path = error_sv;
     bad_request.http_version = sv("HTTP/1.1");
     return bad_request;
 }
@@ -312,6 +336,7 @@ char *get_relative_file_address(String_View http_request_address)
     String_View result = http_request_address;
     // Remove first '/'
     sv_chop_left(&result, 1);
+    result = sv_chop_by_delim(&result, '.');
 
     if (result.count == 0)
     {
@@ -325,14 +350,14 @@ char *get_relative_file_address(String_View http_request_address)
     if (result.count > MAX_FILE_PATH_LENGTH)
     {
         printf("%.*s\n", result.count, result.data);
-        return strdup("./error/404");
+        return strdup("./error/404.html");
     }
 
     // Add the "./" infront of the path
     char *filepath = (char *)malloc(MAX_FILE_PATH_LENGTH * sizeof(char) + 3); // +3 because of the two additional characters and the null terminator
     char *result_string = sv_to_cstring(result);                              // snprintf only accepts c strings
     // adding ./ to result and storing new string in filepath
-    snprintf(filepath, MAX_FILE_PATH_LENGTH * sizeof(char) + 3, "./%s", result_string);
+    snprintf(filepath, MAX_FILE_PATH_LENGTH * sizeof(char) + 3, "./%s.html", result_string);
     printf("%s\n", filepath);
 
     free(result_string);
@@ -382,7 +407,10 @@ int main()
         exit(EXIT_FAILURE);
     }
 
-    handle_connection(sock_fd, &address, &addrlen);
+    while (1)
+    {
+        handle_connection(sock_fd, &address, &addrlen);
+    }
 
     close(sock_fd);
     return 0;

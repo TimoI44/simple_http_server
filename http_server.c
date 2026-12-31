@@ -6,7 +6,13 @@
 #include <sys/stat.h>
 #include <string.h>
 #include <unistd.h>
+#include <pthread.h>
 #include <fcntl.h>
+
+// TODOs
+//  - String View in andere datei aufräumen
+//  - Error handling verbessern
+//  - C best practises
 
 // Size used for buffers in bytes
 #define BUFFER_SIZE 1024
@@ -34,7 +40,7 @@ typedef struct
 } Http_Request;
 
 // Function declarations
-int handle_connection(int sock_fd, struct sockaddr_in *address, socklen_t *addrlen);
+int handle_connection(void *arg);
 Http_Request handle_request(char *buffer);
 Http_Request generate_bad_request();
 void create_http_response(char *response_buffer, char *file_name, char *file_ext);
@@ -157,17 +163,13 @@ String_View sv_chop_by_delim(String_View *sv, char delim)
     return result_part;
 }
 
-int handle_connection(int sock_fd, struct sockaddr_in *address, socklen_t *addrlen)
+// Handle one client
+// void pointer wird von pthread verlangt
+int handle_connection(void *arg)
 {
-    // the connection socket of the current connection
-    int connection_socket;
 
-    // Accepting incoming connections and saving them in the new_socket variable
-    if ((connection_socket = accept(sock_fd, address, addrlen)) < 0)
-    {
-        perror("Accepting connection failed");
-        exit(EXIT_FAILURE);
-    };
+    int connection_socket = *(int *)arg;
+    free(arg);
 
     // buffer to store recieved data in
     char *buffer = (char *)malloc(BUFFER_SIZE * sizeof(char));
@@ -407,9 +409,34 @@ int main()
         exit(EXIT_FAILURE);
     }
 
+    // Main loop
+    // 1. Accept new client from sock_fd and save it in connection_socket
+    // 2. Handle connection_socket in handle_connection and send a response with threads
+    // 3. Close thread
     while (1)
     {
-        handle_connection(sock_fd, &address, &addrlen);
+        struct sockaddr_in client_addr;
+        socklen_t client_addr_len = sizeof(client_addr);
+        // the connection socket of the current connection
+        int *connection_socket = malloc(sizeof(int));
+
+        // Accepting incoming connections and saving them in the new_socket variable
+        if ((*connection_socket = accept(sock_fd, (struct sockaddr *)&client_addr, &client_addr_len)) < 0)
+        {
+            perror("Accepting connection failed");
+            exit(EXIT_FAILURE);
+        };
+
+        // Handling the accepted connections with threads
+        pthread_t tid;
+        if (pthread_create(&tid, NULL, handle_connection, connection_socket) != 0)
+        {
+            perror("pthread_create");
+            close(*connection_socket);
+            free(connection_socket);
+            continue;
+        }
+        pthread_detach(tid);
     }
 
     close(sock_fd);
